@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Greener Drone Photo & Video Service</title>
+    <style>
+        :root {
+            --primary-sage: #6b8e23;
+            --slate-gray: #34495e;
+            --silver-lake: #b2bec3;
+            --off-white: #fdfdfd;
+            --smoke: #f4f7f6;
+            --dark-charcoal: #2d3436;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 40px 0;
+            background-color: var(--smoke);
+            color: var(--slate-gray);
+            line-height: 1.6;
+        }
+
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 5%;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 40px;
+            align-items: start;
+        }
+
+        .module {
+            background-color: white;
+            padding: 45px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border: 1px solid var(--silver-lake);
+            margin-bottom: 40px;
+        }
+
+        /* Logo Module - Maximized Fill */
+        .logo-module {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 5px; /* Minimal padding for maximum logo size */
+            background-color: #fff;
+            overflow: hidden;
+        }
+
+        .logo-module img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        h2 {
+            color: var(--primary-sage);
+            margin-top: 0;
+            font-weight: 300;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 1.4rem;
+            border-bottom: 1px solid var(--silver-lake);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .highlight-quote {
+            background-color: #f9fff9;
+            border-left: 4px solid var(--primary-sage);
+            padding: 20px;
+            font-style: italic;
+            margin: 25px 0;
+            color: var(--dark-charcoal);
+        }
+
+        .hook-text {
+            font-size: 1.15rem;
+            font-weight: 500;
+            color: var(--dark-charcoal);
+            line-height: 1.8;
+        }
+
+        .process-list {
+            list-style: none;
+            padding: 0;
+        }
+        .process-list li {
+            position: relative;
+            padding-left: 40px;
+            margin-bottom: 20px;
+        }
+        .process-list li::before {
+            content: "✓";
+            color: var(--primary-sage);
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .pricing-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .pricing-table th {
+            text-align: left;
+            background-color: var(--smoke);
+            padding: 15px;
+            border-bottom: 2px solid var(--primary-sage);
+        }
+        .pricing-table td {
+            padding: 15px;
+            border-bottom: 1px solid var(--silver-lake);
+        }
+        .price-tag {
+            font-weight: bold;
+            color: var(--primary-sage);
+            font-size: 1.3rem;
+        }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: bold; margin-bottom: 8px; font-size: 0.85rem; }
+        input, textarea {
+            width: 100%; padding: 12px;
+            border: 1px solid var(--silver-lake);
+            border-radius: 4px;
+            box-sizing: border-box;
+            background-color: var(--off-white);
+            font-size: 1rem;
+        }
+        .btn-submit {
+            background-color: var(--primary-sage);
+            color: white;
+            padding: 18px 30px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            text-transform: uppercase;
+        }
+
+        #success-notice {
+            display: none;
+            background-color: #d4edda;
+            color: #155724;
+            padding: 25px;
+            border-radius: 4px;
+            border: 1px solid #c3e6cb;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        footer {
+            text-align: center;
+            padding: 60px;
+            background-color: var(--dark-charcoal);
+            color: var(--silver-lake);
+            font-size: 0.85rem;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .grid-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        
+        <div class="grid-layout">
+            
+            <div class="column-group">
+                
+                <div class="module logo-module">
+                    <img src="greener-drone-logo.png" alt="Greener Drone Photo & Video Service Logo">
+                </div>
+
+                <div class="module">
+                    <h2>Unlocking Land Value</h2>
+                    <p>Selling acreage or distressed tracts by yourself is a visual challenge. Buyers struggle to visualize the potential when the ground-level view is blocked by brush or timber.</p>
+                    <div class="highlight-quote">
+                        "We provide the 'Bird's Eye' perspective that ground photos miss—showing boundary lines, road access, and hidden features that justify your asking price."
+                    </div>
+                    <p><strong>The Digital Advantage:</strong> Every flight includes a <strong>Temporary Property Website</strong>. You receive a professional, private link to share with prospective buyers that showcases 4K cinematic footage and high-res stills.</p>
+                </div>
+
+                <div class="module">
+                    <h2>Our Process</h2>
+                    <p>We manage all airspace authorizations and flight planning. No need for you to be on-site.</p>
+                    <ul class="process-list">
+                        <li><strong>Flight Coordination:</strong> We verify parcel data and weather for the best flight window.</li>
+                        <li><strong>On-Site Operation:</strong> 4K video flyover and high-res stills captured by a professional pilot.</li>
+                        <li><strong>Launch:</strong> Your custom property link is delivered within 48 hours for immediate sharing.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="column-group">
+                
+                <div class="module">
+                    <h2>Sell Smarter, Not Harder</h2>
+                    <p class="hook-text">
+                        Got land to sell, but don't want to lose a massive chunk of your equity to a real estate company? 
+                    </p>
+                    <p>
+                        Need to showcase your property to serious buyers across the country, but don't know how to capture the scale of what you're offering? 
+                    </p>
+                    <p>
+                        If you have land for sale and you're determined to sell it yourself, you need the right tools to compete. We provide the professional edge that "For Sale By Owner" listings usually lack, turning your raw land into a cinematic experience that buyers can't ignore.
+                    </p>
+                </div>
+
+                <div class="module">
+                    <h2>Service Packages</h2>
+                    <table class="pricing-table">
+                        <thead>
+                            <tr>
+                                <th>Tier</th>
+                                <th style="text-align: right;">Investment</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Standard Scan</strong><br><small>15 Stills + Boundary Overlays</small></td>
+                                <td class="price-tag" style="text-align: right;">$195</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Cinematic Flyover</strong><br><small>Full 4K Video + 20 Stills</small></td>
+                                <td class="price-tag" style="text-align: right;">$345</td>
+                            </tr>
+                            <tr>
+                                <td><strong>The Closer</strong><br><small>Video, Stills, & Shareable Website</small></td>
+                                <td class="price-tag" style="text-align: right;">$495</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="module">
+                    <h2>Schedule a Flight</h2>
+                    <form id="contactForm" onsubmit="event.preventDefault(); showNotice();">
+                        <div class="form-group">
+                            <label>FULL NAME</label>
+                            <input type="text" placeholder="John Doe" required>
+                        </div>
+                        <div class="form-group">
+                            <label>EMAIL ADDRESS</label>
+                            <input type="email" placeholder="john@example.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>PARCEL PIN OR ADDRESS</label>
+                            <input type="text" placeholder="e.g. 123 Spruce Pine Dr" required>
+                        </div>
+                        <div class="form-group">
+                            <label>PROPERTY FEATURES / NOTES</label>
+                            <textarea rows="5" placeholder="Mention water features, road access points, or timber highlights..."></textarea>
+                        </div>
+                        <button type="submit" class="btn-submit">Submit Request</button>
+                    </form>
+
+                    <div id="success-notice">
+                        <strong>✓ Request Logged.</strong><br>
+                        A flight coordinator will verify coordinates and contact you shortly.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Greener Drone Photo & Video Service | Candler, NC</p>
+    </footer>
+
+    <script>
+        function showNotice() {
+            document.getElementById('contactForm').style.display = 'none';
+            document.getElementById('success-notice').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
