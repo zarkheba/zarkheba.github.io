@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Med Tracker</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --card: #141414;
+      --card-elevated: #1d1d1d;
+      --multi-card: #151b28;
+      --multi-border: #35528a;
+      --border: #2c2c2c;
+      --text: #f2f2f2;
+      --muted: #9e9e9e;
+      --accent: #3b82f6;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px 14px 60px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.35;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .clock {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--card-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary.active {
+      background: #172554;
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    .btn-tiny {
+      background: var(--card-elevated);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+
+    .btn-tiny.active {
+      background: #172554;
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    /* Toggleable Log View Panel */
+    .log-view-panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .log-view-panel.open {
+      display: block;
+    }
+
+    .log-view-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 4px;
+      border-bottom: 1px solid #222;
+      font-size: 0.84rem;
+      gap: 10px;
+    }
+
+    .log-row:last-child {
+      border-bottom: none;
+    }
+
+    .log-row-times {
+      text-align: right;
+      color: #cbd5e1;
+      font-size: 0.8rem;
+    }
+
+    .group-block {
+      margin-bottom: 18px;
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      background: #121212;
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      letter-spacing: 0.02em;
+    }
+
+    .group-header.next-up {
+      border-left-color: var(--success);
+      background: #0d1c13;
+    }
+
+    .group-count {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .med-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .med-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .med-card.multi-dose {
+      background: var(--multi-card);
+      border-color: var(--multi-border);
+    }
+
+    .med-card.due-now {
+      border-color: var(--warning);
+    }
+
+    .med-main-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .med-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .med-title-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .med-name {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .badge-multi {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+      border: 1px solid rgba(96, 165, 250, 0.5);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .badge-due {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .med-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn-take {
+      background: var(--success);
+      color: #052e16;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-take:active {
+      transform: scale(0.97);
+      filter: brightness(0.92);
+    }
+
+    .details-box {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--card-elevated);
+      border: 1px solid #282828;
+      border-radius: 10px;
+      font-size: 0.83rem;
+    }
+
+    .details-box.open {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .pill-thumb {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      background: #0d0d0d;
+      image-rendering: auto;
+    }
+
+    .pill-desc-text {
+      color: #d4d4d8;
+      word-break: break-word;
+    }
+
+    .med-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+    }
+
+    .btn-toggle.active {
+      background: #172554;
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    .btn-danger-sm {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    .last-taken-panel {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--card-elevated);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .last-taken-panel.open {
+      display: block;
+    }
+
+    .slot-line {
+      margin-top: 3px;
+      color: #cbd5e1;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 14px;
+      font-size: 0.92rem;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      top: 20px;
+      transform: translateX(-50%) translateY(-140%);
+      background: #102a1a;
+      border: 2px solid var(--success);
+      color: #ecfdf5;
+      padding: 12px 16px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+      z-index: 1000;
+      width: min(92vw, 380px);
+      text-align: center;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: #4ade80;
+    }
+
+    .toast-sub {
+      font-size: 0.84rem;
+      color: #d1fae5;
+      margin-top: 2px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      width: 100%;
+      max-width: 405px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .field input[type="text"],
+    .field textarea,
+    .field select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 52px;
+    }
+
+    /* Time + AM/PM Picker Row */
+    .time-picker-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .time-picker-row select {
+      width: auto;
+      min-width: 68px;
+      padding: 8px 8px;
+      font-size: 0.92rem;
+    }
+
+    .ampm-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .ampm-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ampm-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .time-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .time-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .time-chip button {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 0.85rem;
+    }
+
+    .photo-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .photo-preview-row img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .photo-size-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .modal-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <div class="toast-title" id="toastTitle">Logged</div>
+    <div class="toast-sub" id="toastSub"></div>
+  </div>
+
+  <header>
+    <h1>Med Tracker</h1>
+    <div class="header-right">
+      <span class="clock" id="liveClock">--:--</span>
+      <button class="btn-secondary" id="btnLogView" onclick="toggleLogView()">Log View</button>
+      <button class="btn-primary" onclick="openMedModal()">+ Add</button>
+    </div>
+  </header>
+
+  <section class="log-view-panel" id="logViewPanel">
+    <div class="log-view-title">Rolling 48h Dose Log (Resets at Midnight)</div>
+    <div id="logViewBody"></div>
+  </section>
+
+  <div id="groupedMedContainer"></div>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-backdrop" id="medModal">
+    <div class="modal">
+      <h3 id="modalTitle">Add Medication</h3>
+      <input type="hidden" id="editMedId" />
+      <div class="field">
+        <label for="medNameInput">Medication Name</label>
+        <input type="text" id="medNameInput" placeholder="e.g., Lisinopril" />
+      </div>
+      <div class="field">
+        <label for="medDoseInput">Dose Amount / Notes (optional)</label>
+        <input type="text" id="medDoseInput" placeholder="e.g., 10 mg or 1 tablet" />
+      </div>
+      <div class="field">
+        <label>Scheduled Time(s) &amp; AM/PM</label>
+        <div class="time-picker-row">
+          <select id="pickerHour" aria-label="Hour">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8" selected>8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+          </select>
+          <select id="pickerMinute" aria-label="Minute">
+            <option value="00" selected>:00</option>
+            <option value="15">:15</option>
+            <option value="30">:30</option>
+            <option value="45">:45</option>
+          </select>
+          <div class="ampm-group" role="group" aria-label="AM or PM">
+            <button type="button" id="btnAm" class="ampm-btn active" onclick="setPickerPeriod('AM')">AM</button>
+            <button type="button" id="btnPm" class="ampm-btn" onclick="setPickerPeriod('PM')">PM</button>
+          </div>
+          <button type="button" class="btn-secondary" onclick="addPickerTime()">+ Add Time</button>
+        </div>
+        <div class="time-chips" id="draftTimesChips"></div>
+      </div>
+      <div class="field">
+        <label for="medDescInput">Pill Description (optional)</label>
+        <textarea id="medDescInput" placeholder="Color, shape, imprint, size..."></textarea>
+      </div>
+      <div class="field">
+        <label for="medPhotoInput">Pill Photo (auto-shrunk to min definable size)</label>
+        <input type="file" id="medPhotoInput" accept="image/*" onchange="handlePhotoSelected(event)" />
+        <div class="photo-preview-row" id="photoPreviewRow" style="display:none;">
+          <img id="photoPreviewImg" alt="Pill preview" />
+          <span class="photo-size-note" id="photoSizeNote"></span>
+          <button type="button" class="btn-secondary" onclick="clearModalPhoto()">Remove</button>
+        </div>
+      </div>
+      <div class="modal-buttons">
+        <button class="btn-secondary" onclick="closeMedModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveMed()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "med_tracker_48h_v7";
+    const MAX_PILL_PX = 128;
+    const JPEG_QUALITY = 0.55;
+
+    let toastTimer = null;
+    let lastAlertMinute = "";
+    let draftPhotoDataUrl = "";
+    let draftTimes24 = []; // Array of "HH:MM" 24h strings
+    let pickerPeriod = "AM";
+    let logViewOpen = false;
+    const openLookupIds = new Set();
+    const openDetailsIds = new Set();
+
+    function getDayIndex(date = new Date()) {
+      const localMidnight = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      return Math.floor(localMidnight.getTime() / 86400000);
+    }
+
+    function dayIndexToLabel(idx) {
+      if (idx === null || idx === undefined) return "";
+      const d = new Date(idx * 86400000);
+      return d.toLocaleDateString([], { month: "short", day: "numeric" });
+    }
+
+    function rotateSlotsForCurrentDay(state, currentDay) {
+      let changed = false;
+      state.meds.forEach(med => {
+        if (!state.slots[med.id]) {
+          state.slots[med.id] = { today: null, yesterday: null };
+          changed = true;
+          return;
+        }
+        const s = state.slots[med.id];
+        if (s.today && s.today.dayIndex < currentDay) {
+          if (s.today.dayIndex === currentDay - 1) {
+            s.yesterday = { ...s.today };
+          } else {
+            s.yesterday = null;
+          }
+          s.today = null;
+          changed = true;
+        } else if (s.yesterday && s.yesterday.dayIndex < currentDay - 1) {
+          s.yesterday = null;
+          changed = true;
+        }
+        if (s.today && !Array.isArray(s.today.takenTimes)) {
+          s.today.takenTimes = [];
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
+    function loadState() {
+      const todayIdx = getDayIndex();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          parsed.meds = Array.isArray(parsed.meds) ? parsed.meds : [];
+          parsed.slots = parsed.slots || {};
+          parsed.queueOrder = Array.isArray(parsed.queueOrder) ? parsed.queueOrder : parsed.meds.map(m => m.id);
+          rotateSlotsForCurrentDay(parsed, todayIdx);
+          return parsed;
+        }
+      } catch (e) {}
+
+      const initial = {
+        meds: [
+          {
+            id: "med_1",
+            name: "Daily Vitamin",
+            dose: "1 tab",
+            times: ["08:00"],
+            desc: "Oval yellow tablet",
+            photo: ""
+          }
+        ],
+        slots: {},
+        queueOrder: ["med_1"]
+      };
+      rotateSlotsForCurrentDay(initial, todayIdx);
+      return initial;
+    }
+
+    let state = loadState();
+    saveState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showConfirmation("Storage Full", "Remove a photo or clear older entries");
+      }
+    }
+
+    function syncDayRotation() {
+      const todayIdx = getDayIndex();
+      if (rotateSlotsForCurrentDay(state, todayIdx)) {
+        state.queueOrder = state.meds.map(m => m.id);
+        saveState();
+        renderAll();
+      }
+    }
+
+    function toggleLogView() {
+      logViewOpen = !logViewOpen;
+      document.getElementById("logViewPanel").classList.toggle("open", logViewOpen);
+      document.getElementById("btnLogView").classList.toggle("active", logViewOpen);
+      renderLogView();
+    }
+
+    function playConfirmSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.11 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.11);
+          osc.stop(now + idx * 0.11 + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    function playReminderChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.2, now + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.4);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.42);
+        });
+      } catch (e) {}
+    }
+
+    function showConfirmation(title, subtitle) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastTitle").textContent = title;
+      document.getElementById("toastSub").textContent = subtitle;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2500);
+    }
+
+    function formatTimeOnly(iso) {
+      return new Date(iso).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit"
+      });
+    }
+
+    function timeAgo(iso) {
+      const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+      if (mins < 1) return "just now";
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      const rem = mins % 60;
+      return rem > 0 ? `${hrs}h ${rem}m ago` : `${hrs}h ago`;
+    }
+
+    function getScheduledTimes(med) {
+      if (Array.isArray(med.times)) {
+        return [...new Set(med.times)].sort();
+      }
+      if (!med.dose) return [];
+      const matches = med.dose.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g) || [];
+      return [...new Set(matches.map(t => {
+        const [h, m] = t.split(":");
+        return `${String(Number(h)).padStart(2, "0")}:${m}`;
+      }))].sort();
+    }
+
+    function formatTimeLabel24To12(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      const d = new Date();
+      d.setHours(h, m, 0, 0);
+      return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }
+
+    function getNextRemainingTimeSlot(med) {
+      const times = getScheduledTimes(med);
+      if (times.length === 0) return null;
+      const takenTimes = state.slots[med.id]?.today?.takenTimes || [];
+      return times.find(t => !takenTimes.includes(t)) || null;
+    }
+
+    function takePill(medId, explicitSlotTime = null) {
+      syncDayRotation();
+      const med = state.meds.find(m => m.id === medId);
+      if (!med) return;
+
+      const now = new Date();
+      const nowIso = now.toISOString();
+      if (!state.slots[medId]) {
+        state.slots[medId] = { today: null, yesterday: null };
+      }
+      if (!state.slots[medId].today) {
+        state.slots[medId].today = {
+          dayIndex: getDayIndex(now),
+          takenAt: nowIso,
+          takenTimes: []
+        };
+      }
+
+      const slotToMark = explicitSlotTime || getNextRemainingTimeSlot(med);
+      if (slotToMark && !state.slots[medId].today.takenTimes.includes(slotToMark)) {
+        state.slots[medId].today.takenTimes.push(slotToMark);
+      }
+      state.slots[medId].today.takenAt = nowIso;
+
+      state.queueOrder = state.queueOrder.filter(id => id !== medId);
+      state.queueOrder.push(medId);
+
+      saveState();
+      playConfirmSound();
+      const nextSlot = getNextRemainingTimeSlot(med);
+      const extraNote = nextSlot
+        ? `Next slot: ${formatTimeLabel24To12(nextSlot)}`
+        : "Done for today";
+      showConfirmation(`✓ ${med.name} Taken`, `${formatTimeOnly(nowIso)} • ${extraNote}`);
+      renderAll();
+    }
+
+    function toggleLastTaken(medId) {
+      syncDayRotation();
+      if (openLookupIds.has(medId)) {
+        openLookupIds.delete(medId);
+      } else {
+        openLookupIds.add(medId);
+      }
+      renderAll();
+    }
+
+    function toggleDetails(medId) {
+      if (openDetailsIds.has(medId)) {
+        openDetailsIds.delete(medId);
+      } else {
+        openDetailsIds.add(medId);
+      }
+      renderAll();
+    }
+
+    function clearTodaySlot(medId) {
+      syncDayRotation();
+      const med = state.meds.find(m => m.id === medId);
+      const slot = state.slots[medId]?.today;
+      if (!med || !slot) return;
+
+      if (!window.confirm(`Clear today's logged dose for "${med.name}"?`)) {
+        return;
+      }
+
+      state.slots[medId].today = null;
+      saveState();
+      showConfirmation("Today Cleared", `Cleared today's dose for ${med.name}`);
+      renderAll();
+    }
+
+    function isMultiDose(med) {
+      return getScheduledTimes(med).length >= 2;
+    }
+
+    function isMedDue(med) {
+      const nextSlot = getNextRemainingTimeSlot(med);
+      if (!nextSlot) return false;
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const [hh, mm] = nextSlot.split(":").map(Number);
+      return Math.abs(nowMins - (hh * 60 + mm)) <= 30;
+    }
+
+    function buildSubline(med) {
+      const times12 = getScheduledTimes(med).map(formatTimeLabel24To12);
+      const parts = [];
+      if (med.dose) parts.push(med.dose);
+      if (times12.length) parts.push(times12.join(", "));
+      return parts.join(" • ");
+    }
+
+    function renderMedCard(med, slotTime = null) {
+      const medSlots = state.slots[med.id] || { today: null, yesterday: null };
+      const due = isMedDue(med);
+      const multi = isMultiDose(med);
+      const lookupOpen = openLookupIds.has(med.id);
+      const detailsOpen = openDetailsIds.has(med.id);
+      const hasDetails = Boolean(med.desc || med.photo);
+      const nextSlot = getNextRemainingTimeSlot(med);
+      const subline = buildSubline(med);
+
+      const todayLine = medSlots.today
+        ? `<strong>Today:</strong> ${formatTimeOnly(medSlots.today.takenAt)} (${timeAgo(medSlots.today.takenAt)})${nextSlot ? ` • Next: ${formatTimeLabel24To12(nextSlot)}` : " • All slots done"}`
+        : `<strong>Today:</strong> Not taken yet${nextSlot ? ` • Next: ${formatTimeLabel24To12(nextSlot)}` : ""}`;
+
+      const yesterdayLine = medSlots.yesterday
+        ? `<strong>Previous day (${dayIndexToLabel(medSlots.yesterday.dayIndex)}):</strong> ${formatTimeOnly(medSlots.yesterday.takenAt)}`
+        : `<strong>Previous day:</strong> No dose recorded`;
+
+      const takeArg = slotTime ? `'${med.id}', '${slotTime}'` : `'${med.id}', null`;
+
+      return `
+        <div class="med-card ${multi ? "multi-dose" : ""} ${due ? "due-now" : ""}">
+          <div class="med-main-row">
+            <div class="med-info">
+              <div class="med-title-line">
+                <span class="med-name">${escapeHtml(med.name)}</span>
+                ${multi ? `<span class="badge-multi">MULTI-DOSE</span>` : ""}
+                ${due ? `<span class="badge-due">DUE</span>` : ""}
+                <button class="btn-tiny ${detailsOpen ? "active" : ""}" onclick="toggleDetails('${med.id}')">
+                  ${detailsOpen ? "Hide Photo/Info" : (hasDetails ? "Photo/Info" : "+ Photo/Info")}
+                </button>
+              </div>
+              ${subline ? `<div class="med-sub">${escapeHtml(subline)}</div>` : ""}
+            </div>
+            <button class="btn-take" onclick="takePill(${takeArg})">Take Pill</button>
+          </div>
+
+          <div class="details-box ${detailsOpen ? "open" : ""}">
+            ${med.photo ? `<img class="pill-thumb" src="${med.photo}" alt="${escapeHtml(med.name)}" />` : ""}
+            <div class="pill-desc-text">
+              ${med.desc ? escapeHtml(med.desc) : `<span style="color:var(--muted);">No description added yet.</span>`}
+            </div>
+          </div>
+
+          <div class="med-actions">
+            <button class="btn-secondary btn-toggle ${lookupOpen ? "active" : ""}" onclick="toggleLastTaken('${med.id}')">
+              ${lookupOpen ? "Hide Last Taken" : "Last Taken?"}
+            </button>
+            <button class="btn-secondary" onclick="openMedModal('${med.id}')">Edit</button>
+            ${medSlots.today ? `<button class="btn-secondary" onclick="clearTodaySlot('${med.id}')">Clear Today</button>` : ""}
+            <button class="btn-danger-sm" onclick="deleteMed('${med.id}')">Delete</button>
+          </div>
+
+          <div class="last-taken-panel ${lookupOpen ? "open" : ""}">
+            <div class="slot-line">${todayLine}</div>
+            <div class="slot-line">${yesterdayLine}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLogView() {
+      const body = document.getElementById("logViewBody");
+      if (!logViewOpen) return;
+      if (state.meds.length === 0) {
+        body.innerHTML = `<div class="empty-state">No medications to log.</div>`;
+        return;
+      }
+
+      body.innerHTML = state.meds.map(med => {
+        const s = state.slots[med.id] || { today: null, yesterday: null };
+        const todayStr = s.today
+          ? `${formatTimeOnly(s.today.takenAt)} (${(s.today.takenTimes || []).length || 1} taken)`
+          : "—";
+        const yestStr = s.yesterday
+          ? `${dayIndexToLabel(s.yesterday.dayIndex)} @ ${formatTimeOnly(s.yesterday.takenAt)}`
+          : "—";
+        return `
+          <div class="log-row">
+            <strong>${escapeHtml(med.name)}</strong>
+            <div class="log-row-times">
+              <div>Today: ${todayStr}</div>
+              <div>Prev day: ${yestStr}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      const container = document.getElementById("groupedMedContainer");
+      if (state.meds.length === 0) {
+        container.innerHTML = `<div class="empty-state">No medications yet. Tap <strong>+ Add</strong> to create one.</div>`;
+        renderLogView();
+        return;
+      }
+
+      const orderedMeds = [...state.meds].sort((a, b) => {
+        const nextA = getNextRemainingTimeSlot(a);
+        const nextB = getNextRemainingTimeSlot(b);
+        if (nextA && !nextB) return -1;
+        if (!nextA && nextB) return 1;
+        if (nextA && nextB && nextA !== nextB) return nextA.localeCompare(nextB);
+        const idxA = state.queueOrder.indexOf(a.id);
+        const idxB = state.queueOrder.indexOf(b.id);
+        return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+      });
+
+      const activeGroups = new Map();
+      const unscheduled = [];
+      const completedToday = [];
+
+      orderedMeds.forEach(med => {
+        const times = getScheduledTimes(med);
+        if (times.length === 0) {
+          unscheduled.push(med);
+          return;
+        }
+        const takenTimes = state.slots[med.id]?.today?.takenTimes || [];
+        const remainingTimes = times.filter(t => !takenTimes.includes(t));
+
+        if (remainingTimes.length === 0) {
+          completedToday.push(med);
+        } else {
+          const slotKey = remainingTimes[0];
+          if (!activeGroups.has(slotKey)) activeGroups.set(slotKey, []);
+          activeGroups.get(slotKey).push(med);
+        }
+      });
+
+      const sortedKeys = [...activeGroups.keys()].sort();
+      let html = "";
+
+      sortedKeys.forEach((hhmm, idx) => {
+        const medsInSlot = activeGroups.get(hhmm);
+        const isFirstGroup = idx === 0;
+        html += `
+          <section class="group-block">
+            <div class="group-header ${isFirstGroup ? "next-up" : ""}">
+              <span>${isFirstGroup ? "NEXT UP • " : ""}${formatTimeLabel24To12(hhmm)}</span>
+              <span class="group-count">${medsInSlot.length} ${medsInSlot.length === 1 ? "med" : "meds"}</span>
+            </div>
+            <div class="med-list">
+              ${medsInSlot.map(m => renderMedCard(m, hhmm)).join("")}
+            </div>
+          </section>
+        `;
+      });
+
+      if (unscheduled.length > 0) {
+        html += `
+          <section class="group-block">
+            <div class="group-header">
+              <span>Anytime / Unscheduled</span>
+              <span class="group-count">${unscheduled.length} ${unscheduled.length === 1 ? "med" : "meds"}</span>
+            </div>
+            <div class="med-list">
+              ${unscheduled.map(m => renderMedCard(m, null)).join("")}
+            </div>
+          </section>
+        `;
+      }
+
+      if (completedToday.length > 0) {
+        html += `
+          <section class="group-block">
+            <div class="group-header">
+              <span>Completed Today (Rotates at Midnight)</span>
+              <span class="group-count">${completedToday.length} ${completedToday.length === 1 ? "med" : "meds"}</span>
+            </div>
+            <div class="med-list">
+              ${completedToday.map(m => renderMedCard(m, null)).join("")}
+            </div>
+          </section>
+        `;
+      }
+
+      container.innerHTML = html;
+      renderLogView();
+    }
+
+    // Time + AM/PM Modal Controls
+    function setPickerPeriod(period) {
+      pickerPeriod = period === "PM" ? "PM" : "AM";
+      document.getElementById("btnAm").classList.toggle("active", pickerPeriod === "AM");
+      document.getElementById("btnPm").classList.toggle("active", pickerPeriod === "PM");
+    }
+
+    function pickerTo24Hour(hour12, minuteStr, period) {
+      let h = Number(hour12);
+      if (period === "AM") {
+        if (h === 12) h = 0;
+      } else {
+        if (h !== 12) h += 12;
+      }
+      return `${String(h).padStart(2, "0")}:${minuteStr}`;
+    }
+
+    function addPickerTime() {
+      const hourVal = document.getElementById("pickerHour").value;
+      const minVal = document.getElementById("pickerMinute").value;
+      const hhmm = pickerTo24Hour(hourVal, minVal, pickerPeriod);
+      if (!draftTimes24.includes(hhmm)) {
+        draftTimes24.push(hhmm);
+        draftTimes24.sort();
+        renderDraftTimesChips();
+      }
+    }
+
+    function removeDraftTime(hhmm) {
+      draftTimes24 = draftTimes24.filter(t => t !== hhmm);
+      renderDraftTimesChips();
+    }
+
+    function renderDraftTimesChips() {
+      const box = document.getElementById("draftTimesChips");
+      if (draftTimes24.length === 0) {
+        box.innerHTML = `<span style="color:var(--muted);font-size:0.78rem;">No scheduled time added (will appear under Anytime / Unscheduled).</span>`;
+        return;
+      }
+      box.innerHTML = draftTimes24.map(hhmm => `
+        <span class="time-chip">
+          ${formatTimeLabel24To12(hhmm)}
+          <button type="button" onclick="removeDraftTime('${hhmm}')" title="Remove time">✕</button>
+        </span>
+      `).join("");
+    }
+
+    function approxDataUrlKb(dataUrl) {
+      if (!dataUrl) return 0;
+      const base64 = dataUrl.split(",")[1] || "";
+      return Math.max(1, Math.round((base64.length * 0.75) / 1024));
+    }
+
+    function handlePhotoSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > MAX_PILL_PX) {
+            h = Math.max(1, Math.round((h * MAX_PILL_PX) / w));
+            w = MAX_PILL_PX;
+          } else if (h >= w && h > MAX_PILL_PX) {
+            w = Math.max(1, Math.round((w * MAX_PILL_PX) / h));
+            h = MAX_PILL_PX;
+          }
+
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          draftPhotoDataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+          updatePhotoPreview(`${w}×${h}px • ~${approxDataUrlKb(draftPhotoDataUrl)} KB`);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearModalPhoto() {
+      draftPhotoDataUrl = "";
+      document.getElementById("medPhotoInput").value = "";
+      updatePhotoPreview("");
+    }
+
+    function updatePhotoPreview(labelText = "") {
+      const row = document.getElementById("photoPreviewRow");
+      const img = document.getElementById("photoPreviewImg");
+      const note = document.getElementById("photoSizeNote");
+      if (draftPhotoDataUrl) {
+        img.src = draftPhotoDataUrl;
+        note.textContent = labelText || `~${approxDataUrlKb(draftPhotoDataUrl)} KB saved`;
+        row.style.display = "flex";
+      } else {
+        img.src = "";
+        note.textContent = "";
+        row.style.display = "none";
+      }
+    }
+
+    function openMedModal(medId = null) {
+      const modal = document.getElementById("medModal");
+      document.getElementById("editMedId").value = medId || "";
+      document.getElementById("medPhotoInput").value = "";
+      document.getElementById("pickerHour").value = "8";
+      document.getElementById("pickerMinute").value = "00";
+      setPickerPeriod("AM");
+
+      if (medId) {
+        const med = state.meds.find(m => m.id === medId);
+        document.getElementById("modalTitle").textContent = "Edit Medication";
+        document.getElementById("medNameInput").value = med.name;
+        document.getElementById("medDoseInput").value = med.dose || "";
+        document.getElementById("medDescInput").value = med.desc || "";
+        draftPhotoDataUrl = med.photo || "";
+        draftTimes24 = getScheduledTimes(med);
+      } else {
+        document.getElementById("modalTitle").textContent = "Add Medication";
+        document.getElementById("medNameInput").value = "";
+        document.getElementById("medDoseInput").value = "";
+        document.getElementById("medDescInput").value = "";
+        draftPhotoDataUrl = "";
+        draftTimes24 = ["08:00"];
+      }
+
+      renderDraftTimesChips();
+      updatePhotoPreview();
+      modal.classList.add("open");
+    }
+
+    function closeMedModal() {
+      document.getElementById("medModal").classList.remove("open");
+    }
+
+    function saveMed() {
+      const id = document.getElementById("editMedId").value;
+      const name = document.getElementById("medNameInput").value.trim();
+      const dose = document.getElementById("medDoseInput").value.trim();
+      const desc = document.getElementById("medDescInput").value.trim();
+      if (!name) return;
+
+      const cleanTimes = [...new Set(draftTimes24)].sort();
+
+      if (id) {
+        const med = state.meds.find(m => m.id === id);
+        if (med) {
+          med.name = name;
+          med.dose = dose;
+          med.times = cleanTimes;
+          med.desc = desc;
+          med.photo = draftPhotoDataUrl;
+        }
+      } else {
+        const newId = "med_" + Date.now();
+        state.meds.push({
+          id: newId,
+          name,
+          dose,
+          times: cleanTimes,
+          desc,
+          photo: draftPhotoDataUrl
+        });
+        state.slots[newId] = { today: null, yesterday: null };
+        state.queueOrder.push(newId);
+      }
+
+      saveState();
+      closeMedModal();
+      renderAll();
+    }
+
+    function deleteMed(medId) {
+      const med = state.meds.find(m => m.id === medId);
+      if (!med) return;
+      if (!window.confirm(`Delete "${med.name}" from your medication list?`)) {
+        return;
+      }
+
+      state.meds = state.meds.filter(m => m.id !== medId);
+      state.queueOrder = state.queueOrder.filter(id => id !== medId);
+      delete state.slots[medId];
+      openLookupIds.delete(medId);
+      openDetailsIds.delete(medId);
+      saveState();
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function tick() {
+      syncDayRotation();
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit"
+      });
+
+      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      if (hhmm !== lastAlertMinute) {
+        const exactDue = state.meds.some(m => getNextRemainingTimeSlot(m) === hhmm && isMedDue(m));
+        if (exactDue) {
+          lastAlertMinute = hhmm;
+          playReminderChime();
+          renderAll();
+        }
+      }
+    }
+
+    renderAll();
+    tick();
+    setInterval(tick, 15000);
+  </script>
+</body>
+</html>
