@@ -25,6 +25,7 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     body {
@@ -111,7 +112,6 @@
       color: #93c5fd;
     }
 
-    /* Toggleable Log View Panel */
     .log-view-panel {
       display: none;
       background: var(--card);
@@ -385,7 +385,7 @@
       padding: 12px 16px;
       border-radius: 12px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
-      z-index: 1000;
+      z-index: 3000;
       width: min(92vw, 380px);
       text-align: center;
       transition: transform 0.22s ease, opacity 0.22s ease;
@@ -410,16 +410,21 @@
       margin-top: 2px;
     }
 
-    /* Modals */
+    /* Modals: top-aligned for reliable iOS Web App rendering */
     .modal-backdrop {
       position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.84);
       display: none;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
-      padding: 16px;
-      z-index: 900;
+      padding: 44px 16px 24px;
+      z-index: 2000;
       overflow-y: auto;
     }
 
@@ -429,25 +434,26 @@
 
     .modal {
       background: var(--card);
-      border: 1px solid var(--border);
+      border: 1px solid #475569;
       border-radius: 14px;
       padding: 16px;
       width: 100%;
       max-width: 405px;
-      max-height: 92vh;
+      max-height: 82vh;
       overflow-y: auto;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
     }
 
     .modal h3 {
-      margin: 0 0 12px;
-      font-size: 1.05rem;
+      margin: 0 0 10px;
+      font-size: 1.08rem;
     }
 
     .slot-choice-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 12px;
     }
 
     .btn-slot-choice {
@@ -459,8 +465,8 @@
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 10px;
-      padding: 11px 13px;
-      font-size: 0.94rem;
+      padding: 12px 14px;
+      font-size: 0.96rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -627,8 +633,8 @@
     <h1>Med Tracker</h1>
     <div class="header-right">
       <span class="clock" id="liveClock">--:--</span>
-      <button class="btn-secondary" id="btnLogView" onclick="toggleLogView()">Log View</button>
-      <button class="btn-primary" onclick="openMedModal()">+ Add</button>
+      <button type="button" class="btn-secondary" id="btnLogView" onclick="toggleLogView()">Log View</button>
+      <button type="button" class="btn-primary" onclick="openMedModal()">+ Add</button>
     </div>
   </header>
 
@@ -643,10 +649,10 @@
   <div class="modal-backdrop" id="slotPickerModal">
     <div class="modal">
       <h3 id="slotPickerTitle">Select Time Slot</h3>
-      <div style="font-size:0.84rem;color:var(--muted);" id="slotPickerSubtitle">Which scheduled time are you taking this dose for?</div>
+      <div style="font-size:0.84rem;color:var(--muted);" id="slotPickerSubtitle">Earlier times before your selection are treated as missed (not logged as taken).</div>
       <div class="slot-choice-list" id="slotChoiceList"></div>
       <div class="modal-buttons">
-        <button class="btn-secondary" onclick="closeSlotPickerModal()">Cancel</button>
+        <button type="button" class="btn-secondary" onclick="closeSlotPickerModal()">Cancel</button>
       </div>
     </div>
   </div>
@@ -709,14 +715,14 @@
         </div>
       </div>
       <div class="modal-buttons">
-        <button class="btn-secondary" onclick="closeMedModal()">Cancel</button>
-        <button class="btn-primary" onclick="saveMed()">Save</button>
+        <button type="button" class="btn-secondary" onclick="closeMedModal()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="saveMed()">Save</button>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "med_tracker_48h_v9";
+    const STORAGE_KEY = "med_tracker_48h_v10";
     const MAX_PILL_PX = 128;
     const JPEG_QUALITY = 0.55;
 
@@ -740,11 +746,6 @@
       return d.toLocaleDateString([], { month: "short", day: "numeric" });
     }
 
-    // today slot stores:
-    //   dayIndex, takenAt (most recent taken dose timestamp),
-    //   takenTimes (slots actually taken today),
-    //   skippedTimes (earlier slots treated as missed without logging as taken),
-    //   doseHistory (array of { takenAt, slotTime })
     function rotateSlotsForCurrentDay(state, currentDay) {
       let changed = false;
       state.meds.forEach(med => {
@@ -908,7 +909,7 @@
     }
 
     function getScheduledTimes(med) {
-      if (Array.isArray(med.times)) {
+      if (Array.isArray(med.times) && med.times.length > 0) {
         return [...new Set(med.times)].sort();
       }
       if (!med.dose) return [];
@@ -932,7 +933,6 @@
       return [...new Set([...(tSlot.takenTimes || []), ...(tSlot.skippedTimes || [])])];
     }
 
-    // Next remaining slot today that has neither been taken nor treated as missed/skipped
     function getNextRemainingTimeSlot(med) {
       const times = getScheduledTimes(med);
       if (times.length === 0) return null;
@@ -940,7 +940,6 @@
       return times.find(t => !closed.includes(t)) || null;
     }
 
-    // First scheduled time of the day (used for showing what comes up tomorrow once today's slots finish)
     function getFirstScheduledSlot(med) {
       const times = getScheduledTimes(med);
       return times.length > 0 ? times[0] : null;
@@ -973,7 +972,7 @@
       document.getElementById("slotPickerSubtitle").textContent = "Earlier times before your selection are treated as missed (not logged as taken).";
 
       const listEl = document.getElementById("slotChoiceList");
-      listEl.innerHTML = times.map((hhmm, idx) => {
+      listEl.innerHTML = times.map(hhmm => {
         const alreadyTaken = takenTimes.includes(hhmm);
         const alreadySkipped = skippedTimes.includes(hhmm);
         const laterSelected = preferred ? hhmm < preferred && !alreadyTaken && !alreadySkipped : false;
@@ -1000,7 +999,9 @@
         `;
       }).join("");
 
-      document.getElementById("slotPickerModal").classList.add("open");
+      const backdrop = document.getElementById("slotPickerModal");
+      backdrop.scrollTop = 0;
+      backdrop.classList.add("open");
     }
 
     function closeSlotPickerModal() {
@@ -1036,7 +1037,6 @@
       const allTimes = getScheduledTimes(med);
       const chosenSlot = slotTime || getNextRemainingTimeSlot(med);
 
-      // Any scheduled slot strictly earlier than the chosen slot is treated as missed (not logged as taken)
       if (chosenSlot && allTimes.length > 0) {
         allTimes.forEach(t => {
           if (t < chosenSlot && !tSlot.takenTimes.includes(t) && !tSlot.skippedTimes.includes(t)) {
@@ -1088,7 +1088,6 @@
       renderAll();
     }
 
-    // Clears ONLY the last logged dose for today after confirmation
     function clearTodaySlot(medId) {
       syncDayRotation();
       const med = state.meds.find(m => m.id === medId);
@@ -1182,13 +1181,13 @@
                 <span class="med-name">${escapeHtml(med.name)}</span>
                 ${multi ? `<span class="badge-multi">MULTI-DOSE</span>` : ""}
                 ${due ? `<span class="badge-due">DUE</span>` : ""}
-                <button class="btn-tiny ${detailsOpen ? "active" : ""}" onclick="toggleDetails('${med.id}')">
+                <button type="button" class="btn-tiny ${detailsOpen ? "active" : ""}" onclick="toggleDetails('${med.id}')">
                   ${detailsOpen ? "Hide Photo/Info" : (hasDetails ? "Photo/Info" : "+ Photo/Info")}
                 </button>
               </div>
               ${subline ? `<div class="med-sub">${escapeHtml(subline)}</div>` : ""}
             </div>
-            <button class="btn-take" onclick="handleTakePillClick(${takeArg})">Take Pill</button>
+            <button type="button" class="btn-take" onclick="handleTakePillClick(${takeArg})">${multi ? "Take Pill ▾" : "Take Pill"}</button>
           </div>
 
           <div class="details-box ${detailsOpen ? "open" : ""}">
@@ -1199,12 +1198,12 @@
           </div>
 
           <div class="med-actions">
-            <button class="btn-secondary btn-toggle ${lookupOpen ? "active" : ""}" onclick="toggleLastTaken('${med.id}')">
+            <button type="button" class="btn-secondary btn-toggle ${lookupOpen ? "active" : ""}" onclick="toggleLastTaken('${med.id}')">
               ${lookupOpen ? "Hide Last Taken" : "Last Taken?"}
             </button>
-            <button class="btn-secondary" onclick="openMedModal('${med.id}')">Edit</button>
-            ${canClearLast ? `<button class="btn-secondary" onclick="clearTodaySlot('${med.id}')">Clear Today</button>` : ""}
-            <button class="btn-danger-sm" onclick="deleteMed('${med.id}')">Delete</button>
+            <button type="button" class="btn-secondary" onclick="openMedModal('${med.id}')">Edit</button>
+            ${canClearLast ? `<button type="button" class="btn-secondary" onclick="clearTodaySlot('${med.id}')">Clear Today</button>` : ""}
+            <button type="button" class="btn-danger-sm" onclick="deleteMed('${med.id}')">Delete</button>
           </div>
 
           <div class="last-taken-panel ${lookupOpen ? "open" : ""}">
@@ -1470,6 +1469,7 @@
 
       renderDraftTimesChips();
       updatePhotoPreview();
+      modal.scrollTop = 0;
       modal.classList.add("open");
     }
 
