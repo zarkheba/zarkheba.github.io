@@ -158,6 +158,12 @@
       margin-bottom: 18px;
     }
 
+    .completed-section {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 2px dashed #475569;
+    }
+
     .group-header {
       display: flex;
       align-items: center;
@@ -176,6 +182,14 @@
     .group-header.next-up {
       border-left-color: var(--success);
       background: #0d1c13;
+    }
+
+    .group-header.completed-header {
+      border-left-color: #64748b;
+      background: #14171c;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-left-width: 4px;
     }
 
     .group-count {
@@ -396,7 +410,7 @@
       margin-top: 2px;
     }
 
-    /* Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -429,6 +443,55 @@
       font-size: 1.05rem;
     }
 
+    .slot-choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-slot-choice {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-slot-choice.ready {
+      border-color: var(--success);
+      background: #0d2115;
+    }
+
+    .slot-status-tag {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .slot-status-tag.done {
+      background: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+    }
+
+    .slot-status-tag.open-slot {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+    }
+
+    .slot-status-tag.skip-slot {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+    }
+
     .field {
       margin-bottom: 10px;
     }
@@ -458,7 +521,6 @@
       min-height: 52px;
     }
 
-    /* Time + AM/PM Picker Row */
     .time-picker-row {
       display: flex;
       gap: 6px;
@@ -577,6 +639,18 @@
 
   <div id="groupedMedContainer"></div>
 
+  <!-- Multi-Dose Time Slot Selection Modal -->
+  <div class="modal-backdrop" id="slotPickerModal">
+    <div class="modal">
+      <h3 id="slotPickerTitle">Select Time Slot</h3>
+      <div style="font-size:0.84rem;color:var(--muted);" id="slotPickerSubtitle">Which scheduled time are you taking this dose for?</div>
+      <div class="slot-choice-list" id="slotChoiceList"></div>
+      <div class="modal-buttons">
+        <button class="btn-secondary" onclick="closeSlotPickerModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Add / Edit Modal -->
   <div class="modal-backdrop" id="medModal">
     <div class="modal">
@@ -642,14 +716,14 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "med_tracker_48h_v7";
+    const STORAGE_KEY = "med_tracker_48h_v9";
     const MAX_PILL_PX = 128;
     const JPEG_QUALITY = 0.55;
 
     let toastTimer = null;
     let lastAlertMinute = "";
     let draftPhotoDataUrl = "";
-    let draftTimes24 = []; // Array of "HH:MM" 24h strings
+    let draftTimes24 = [];
     let pickerPeriod = "AM";
     let logViewOpen = false;
     const openLookupIds = new Set();
@@ -666,6 +740,11 @@
       return d.toLocaleDateString([], { month: "short", day: "numeric" });
     }
 
+    // today slot stores:
+    //   dayIndex, takenAt (most recent taken dose timestamp),
+    //   takenTimes (slots actually taken today),
+    //   skippedTimes (earlier slots treated as missed without logging as taken),
+    //   doseHistory (array of { takenAt, slotTime })
     function rotateSlotsForCurrentDay(state, currentDay) {
       let changed = false;
       state.meds.forEach(med => {
@@ -687,9 +766,14 @@
           s.yesterday = null;
           changed = true;
         }
-        if (s.today && !Array.isArray(s.today.takenTimes)) {
-          s.today.takenTimes = [];
-          changed = true;
+        if (s.today) {
+          if (!Array.isArray(s.today.takenTimes)) s.today.takenTimes = [];
+          if (!Array.isArray(s.today.skippedTimes)) s.today.skippedTimes = [];
+          if (!Array.isArray(s.today.doseHistory)) {
+            s.today.doseHistory = s.today.takenAt
+              ? [{ takenAt: s.today.takenAt, slotTime: s.today.takenTimes[s.today.takenTimes.length - 1] || null }]
+              : [];
+          }
         }
       });
       return changed;
@@ -842,14 +926,93 @@
       return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     }
 
+    function getClosedTimesToday(medId) {
+      const tSlot = state.slots[medId]?.today;
+      if (!tSlot) return [];
+      return [...new Set([...(tSlot.takenTimes || []), ...(tSlot.skippedTimes || [])])];
+    }
+
+    // Next remaining slot today that has neither been taken nor treated as missed/skipped
     function getNextRemainingTimeSlot(med) {
       const times = getScheduledTimes(med);
       if (times.length === 0) return null;
-      const takenTimes = state.slots[med.id]?.today?.takenTimes || [];
-      return times.find(t => !takenTimes.includes(t)) || null;
+      const closed = getClosedTimesToday(med.id);
+      return times.find(t => !closed.includes(t)) || null;
     }
 
-    function takePill(medId, explicitSlotTime = null) {
+    // First scheduled time of the day (used for showing what comes up tomorrow once today's slots finish)
+    function getFirstScheduledSlot(med) {
+      const times = getScheduledTimes(med);
+      return times.length > 0 ? times[0] : null;
+    }
+
+    function isMultiDose(med) {
+      return getScheduledTimes(med).length >= 2;
+    }
+
+    function handleTakePillClick(medId, defaultSlotTime = null) {
+      syncDayRotation();
+      const med = state.meds.find(m => m.id === medId);
+      if (!med) return;
+
+      if (isMultiDose(med)) {
+        openSlotPickerModal(med, defaultSlotTime);
+      } else {
+        recordDose(medId, defaultSlotTime);
+      }
+    }
+
+    function openSlotPickerModal(med, suggestedSlot = null) {
+      const times = getScheduledTimes(med);
+      const tSlot = state.slots[med.id]?.today;
+      const takenTimes = tSlot?.takenTimes || [];
+      const skippedTimes = tSlot?.skippedTimes || [];
+      const preferred = suggestedSlot || getNextRemainingTimeSlot(med);
+
+      document.getElementById("slotPickerTitle").textContent = `${med.name} — Which Time Slot?`;
+      document.getElementById("slotPickerSubtitle").textContent = "Earlier times before your selection are treated as missed (not logged as taken).";
+
+      const listEl = document.getElementById("slotChoiceList");
+      listEl.innerHTML = times.map((hhmm, idx) => {
+        const alreadyTaken = takenTimes.includes(hhmm);
+        const alreadySkipped = skippedTimes.includes(hhmm);
+        const laterSelected = preferred ? hhmm < preferred && !alreadyTaken && !alreadySkipped : false;
+        const isSuggested = !alreadyTaken && !alreadySkipped && hhmm === preferred;
+
+        let tagClass = "open-slot";
+        let tagText = isSuggested ? "Select (Next)" : "Select";
+        if (alreadyTaken) {
+          tagClass = "done";
+          tagText = "Taken Today";
+        } else if (alreadySkipped) {
+          tagClass = "done";
+          tagText = "Missed / Passed";
+        } else if (laterSelected) {
+          tagClass = "skip-slot";
+          tagText = "Skip Earlier";
+        }
+
+        return `
+          <button type="button" class="btn-slot-choice ${!alreadyTaken && !alreadySkipped ? "ready" : ""}" onclick="confirmSlotSelection('${med.id}', '${hhmm}')">
+            <span>${formatTimeLabel24To12(hhmm)}</span>
+            <span class="slot-status-tag ${tagClass}">${tagText}</span>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("slotPickerModal").classList.add("open");
+    }
+
+    function closeSlotPickerModal() {
+      document.getElementById("slotPickerModal").classList.remove("open");
+    }
+
+    function confirmSlotSelection(medId, hhmm) {
+      closeSlotPickerModal();
+      recordDose(medId, hhmm);
+    }
+
+    function recordDose(medId, slotTime = null) {
       syncDayRotation();
       const med = state.meds.find(m => m.id === medId);
       if (!med) return;
@@ -862,16 +1025,34 @@
       if (!state.slots[medId].today) {
         state.slots[medId].today = {
           dayIndex: getDayIndex(now),
-          takenAt: nowIso,
-          takenTimes: []
+          takenAt: null,
+          takenTimes: [],
+          skippedTimes: [],
+          doseHistory: []
         };
       }
 
-      const slotToMark = explicitSlotTime || getNextRemainingTimeSlot(med);
-      if (slotToMark && !state.slots[medId].today.takenTimes.includes(slotToMark)) {
-        state.slots[medId].today.takenTimes.push(slotToMark);
+      const tSlot = state.slots[medId].today;
+      const allTimes = getScheduledTimes(med);
+      const chosenSlot = slotTime || getNextRemainingTimeSlot(med);
+
+      // Any scheduled slot strictly earlier than the chosen slot is treated as missed (not logged as taken)
+      if (chosenSlot && allTimes.length > 0) {
+        allTimes.forEach(t => {
+          if (t < chosenSlot && !tSlot.takenTimes.includes(t) && !tSlot.skippedTimes.includes(t)) {
+            tSlot.skippedTimes.push(t);
+          }
+        });
       }
-      state.slots[medId].today.takenAt = nowIso;
+
+      if (chosenSlot && !tSlot.takenTimes.includes(chosenSlot)) {
+        tSlot.takenTimes.push(chosenSlot);
+        const skipIdx = tSlot.skippedTimes.indexOf(chosenSlot);
+        if (skipIdx !== -1) tSlot.skippedTimes.splice(skipIdx, 1);
+      }
+
+      tSlot.takenAt = nowIso;
+      tSlot.doseHistory.push({ takenAt: nowIso, slotTime: chosenSlot || null });
 
       state.queueOrder = state.queueOrder.filter(id => id !== medId);
       state.queueOrder.push(medId);
@@ -879,10 +1060,12 @@
       saveState();
       playConfirmSound();
       const nextSlot = getNextRemainingTimeSlot(med);
-      const extraNote = nextSlot
-        ? `Next slot: ${formatTimeLabel24To12(nextSlot)}`
-        : "Done for today";
-      showConfirmation(`✓ ${med.name} Taken`, `${formatTimeOnly(nowIso)} • ${extraNote}`);
+      const tomorrowSlot = getFirstScheduledSlot(med);
+      const slotLabel = chosenSlot ? `[${formatTimeLabel24To12(chosenSlot)}] ` : "";
+      const nextMsg = nextSlot
+        ? `Next: ${formatTimeLabel24To12(nextSlot)}`
+        : (tomorrowSlot ? `Next up: ${formatTimeLabel24To12(tomorrowSlot)} tomorrow` : "Done for today");
+      showConfirmation(`✓ ${med.name} Taken`, `${slotLabel}${formatTimeOnly(nowIso)} • ${nextMsg}`);
       renderAll();
     }
 
@@ -905,24 +1088,45 @@
       renderAll();
     }
 
+    // Clears ONLY the last logged dose for today after confirmation
     function clearTodaySlot(medId) {
       syncDayRotation();
       const med = state.meds.find(m => m.id === medId);
-      const slot = state.slots[medId]?.today;
-      if (!med || !slot) return;
+      const tSlot = state.slots[medId]?.today;
+      if (!med || !tSlot) return;
 
-      if (!window.confirm(`Clear today's logged dose for "${med.name}"?`)) {
+      const history = Array.isArray(tSlot.doseHistory) ? tSlot.doseHistory : [];
+      const lastEntry = history.length > 0
+        ? history[history.length - 1]
+        : (tSlot.takenAt ? { takenAt: tSlot.takenAt, slotTime: tSlot.takenTimes[tSlot.takenTimes.length - 1] || null } : null);
+
+      if (!lastEntry) return;
+
+      const lastTimeStr = formatTimeOnly(lastEntry.takenAt);
+      if (!window.confirm(`Clear last logged dose (${lastTimeStr}) for "${med.name}"?`)) {
         return;
       }
 
-      state.slots[medId].today = null;
-      saveState();
-      showConfirmation("Today Cleared", `Cleared today's dose for ${med.name}`);
-      renderAll();
-    }
+      if (history.length > 0) {
+        history.pop();
+      }
+      if (lastEntry.slotTime) {
+        const idx = tSlot.takenTimes.lastIndexOf(lastEntry.slotTime);
+        if (idx !== -1) tSlot.takenTimes.splice(idx, 1);
+      }
 
-    function isMultiDose(med) {
-      return getScheduledTimes(med).length >= 2;
+      if (history.length > 0) {
+        tSlot.takenAt = history[history.length - 1].takenAt;
+      } else {
+        tSlot.takenAt = null;
+        if ((tSlot.skippedTimes || []).length === 0) {
+          state.slots[medId].today = null;
+        }
+      }
+
+      saveState();
+      showConfirmation("Last Dose Cleared", `Removed ${lastTimeStr} log for ${med.name}`);
+      renderAll();
     }
 
     function isMedDue(med) {
@@ -942,25 +1146,33 @@
       return parts.join(" • ");
     }
 
-    function renderMedCard(med, slotTime = null) {
+    function renderMedCard(med, slotTime = null, isCompletedSection = false) {
       const medSlots = state.slots[med.id] || { today: null, yesterday: null };
-      const due = isMedDue(med);
+      const due = !isCompletedSection && isMedDue(med);
       const multi = isMultiDose(med);
       const lookupOpen = openLookupIds.has(med.id);
       const detailsOpen = openDetailsIds.has(med.id);
       const hasDetails = Boolean(med.desc || med.photo);
       const nextSlot = getNextRemainingTimeSlot(med);
+      const tomorrowSlot = getFirstScheduledSlot(med);
       const subline = buildSubline(med);
 
-      const todayLine = medSlots.today
-        ? `<strong>Today:</strong> ${formatTimeOnly(medSlots.today.takenAt)} (${timeAgo(medSlots.today.takenAt)})${nextSlot ? ` • Next: ${formatTimeLabel24To12(nextSlot)}` : " • All slots done"}`
-        : `<strong>Today:</strong> Not taken yet${nextSlot ? ` • Next: ${formatTimeLabel24To12(nextSlot)}` : ""}`;
+      const takenLabel = medSlots.today?.takenAt
+        ? `${formatTimeOnly(medSlots.today.takenAt)} (${timeAgo(medSlots.today.takenAt)})`
+        : "No dose logged today";
 
-      const yesterdayLine = medSlots.yesterday
+      const nextLabel = nextSlot
+        ? `Next: ${formatTimeLabel24To12(nextSlot)}`
+        : (tomorrowSlot ? `Next up: ${formatTimeLabel24To12(tomorrowSlot)} tomorrow` : "Done for today");
+
+      const todayLine = `<strong>Today:</strong> ${takenLabel} • ${nextLabel}`;
+
+      const yesterdayLine = medSlots.yesterday?.takenAt
         ? `<strong>Previous day (${dayIndexToLabel(medSlots.yesterday.dayIndex)}):</strong> ${formatTimeOnly(medSlots.yesterday.takenAt)}`
         : `<strong>Previous day:</strong> No dose recorded`;
 
       const takeArg = slotTime ? `'${med.id}', '${slotTime}'` : `'${med.id}', null`;
+      const canClearLast = Boolean(medSlots.today && ((medSlots.today.doseHistory && medSlots.today.doseHistory.length > 0) || medSlots.today.takenAt));
 
       return `
         <div class="med-card ${multi ? "multi-dose" : ""} ${due ? "due-now" : ""}">
@@ -976,7 +1188,7 @@
               </div>
               ${subline ? `<div class="med-sub">${escapeHtml(subline)}</div>` : ""}
             </div>
-            <button class="btn-take" onclick="takePill(${takeArg})">Take Pill</button>
+            <button class="btn-take" onclick="handleTakePillClick(${takeArg})">Take Pill</button>
           </div>
 
           <div class="details-box ${detailsOpen ? "open" : ""}">
@@ -991,7 +1203,7 @@
               ${lookupOpen ? "Hide Last Taken" : "Last Taken?"}
             </button>
             <button class="btn-secondary" onclick="openMedModal('${med.id}')">Edit</button>
-            ${medSlots.today ? `<button class="btn-secondary" onclick="clearTodaySlot('${med.id}')">Clear Today</button>` : ""}
+            ${canClearLast ? `<button class="btn-secondary" onclick="clearTodaySlot('${med.id}')">Clear Today</button>` : ""}
             <button class="btn-danger-sm" onclick="deleteMed('${med.id}')">Delete</button>
           </div>
 
@@ -1013,10 +1225,11 @@
 
       body.innerHTML = state.meds.map(med => {
         const s = state.slots[med.id] || { today: null, yesterday: null };
-        const todayStr = s.today
-          ? `${formatTimeOnly(s.today.takenAt)} (${(s.today.takenTimes || []).length || 1} taken)`
-          : "—";
-        const yestStr = s.yesterday
+        const countLogged = (s.today?.doseHistory || []).length || (s.today?.takenAt ? 1 : 0);
+        const todayStr = s.today?.takenAt
+          ? `${formatTimeOnly(s.today.takenAt)} (${countLogged} logged)`
+          : ((s.today?.skippedTimes || []).length ? "Earlier slot skipped (none logged)" : "—");
+        const yestStr = s.yesterday?.takenAt
           ? `${dayIndexToLabel(s.yesterday.dayIndex)} @ ${formatTimeOnly(s.yesterday.takenAt)}`
           : "—";
         return `
@@ -1060,15 +1273,13 @@
           unscheduled.push(med);
           return;
         }
-        const takenTimes = state.slots[med.id]?.today?.takenTimes || [];
-        const remainingTimes = times.filter(t => !takenTimes.includes(t));
+        const remainingSlot = getNextRemainingTimeSlot(med);
 
-        if (remainingTimes.length === 0) {
+        if (!remainingSlot) {
           completedToday.push(med);
         } else {
-          const slotKey = remainingTimes[0];
-          if (!activeGroups.has(slotKey)) activeGroups.set(slotKey, []);
-          activeGroups.get(slotKey).push(med);
+          if (!activeGroups.has(remainingSlot)) activeGroups.set(remainingSlot, []);
+          activeGroups.get(remainingSlot).push(med);
         }
       });
 
@@ -1085,7 +1296,7 @@
               <span class="group-count">${medsInSlot.length} ${medsInSlot.length === 1 ? "med" : "meds"}</span>
             </div>
             <div class="med-list">
-              ${medsInSlot.map(m => renderMedCard(m, hhmm)).join("")}
+              ${medsInSlot.map(m => renderMedCard(m, hhmm, false)).join("")}
             </div>
           </section>
         `;
@@ -1099,7 +1310,7 @@
               <span class="group-count">${unscheduled.length} ${unscheduled.length === 1 ? "med" : "meds"}</span>
             </div>
             <div class="med-list">
-              ${unscheduled.map(m => renderMedCard(m, null)).join("")}
+              ${unscheduled.map(m => renderMedCard(m, null, false)).join("")}
             </div>
           </section>
         `;
@@ -1107,13 +1318,13 @@
 
       if (completedToday.length > 0) {
         html += `
-          <section class="group-block">
-            <div class="group-header">
-              <span>Completed Today (Rotates at Midnight)</span>
+          <section class="group-block completed-section">
+            <div class="group-header completed-header">
+              <span>COMPLETED TODAY (Next Cycle Tomorrow)</span>
               <span class="group-count">${completedToday.length} ${completedToday.length === 1 ? "med" : "meds"}</span>
             </div>
             <div class="med-list">
-              ${completedToday.map(m => renderMedCard(m, null)).join("")}
+              ${completedToday.map(m => renderMedCard(m, null, true)).join("")}
             </div>
           </section>
         `;
@@ -1123,7 +1334,6 @@
       renderLogView();
     }
 
-    // Time + AM/PM Modal Controls
     function setPickerPeriod(period) {
       pickerPeriod = period === "PM" ? "PM" : "AM";
       document.getElementById("btnAm").classList.toggle("active", pickerPeriod === "AM");
